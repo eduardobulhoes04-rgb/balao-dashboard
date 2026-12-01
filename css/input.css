@@ -1,0 +1,42 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ===== Estilos dos gráficos (D3) ===== */
+.grafico svg {
+  width: 100%;
+  display: block;
+  overflow: visible;
+}
+
+/* Eixos */
+.eixo text {
+  fill: #64748b;
+  font-size: 11px;
+}
+.eixo path,
+.eixo line {
+  stroke: #cbd5e1;
+}
+
+/* Linhas de grade */
+.grade line {
+  stroke: #e2e8f0;
+  stroke-dasharray: 2 3;
+}
+.grade path {
+  display: none;
+}
+
+/* Dica (tooltip) */
+#dica {
+  pointer-events: none;
+  transition: opacity 0.12s;
+}
+
+.barra {
+  transition: opacity 0.15s;
+}
+.barra:hover {
+  opacity: 0.8;
+}

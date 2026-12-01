@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard — Balão meteorológico</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased">
+
+<!-- ===================== CABEÇALHO ===================== -->
+<header class="bg-white border-b border-slate-200">
+  <div class="max-w-7xl mx-auto px-4 py-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900">Balão meteorológico</h1>
+      <p class="text-sm text-slate-500">Dashboard dos dados gravados no cartão SD · <span id="fonte" class="font-medium text-slate-700"></span></p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <button id="btnTeste" class="px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white hover:bg-slate-50">Dados do teste (26/11)</button>
+      <button id="btnSimulado" class="px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white hover:bg-slate-50">Voo simulado (demonstração)</button>
+      <label class="px-3 py-2 text-sm rounded-lg bg-blue-600 text-white hover:bg-blue-700 cursor-pointer">
+        Abrir LOGs do cartão…
+        <input id="arquivo" type="file" accept=".txt,.TXT,.csv" multiple class="hidden">
+      </label>
+    </div>
+  </div>
+  <div id="avisoSimulado" class="hidden bg-amber-50 border-t border-amber-200 text-amber-800 text-sm">
+    <div class="max-w-7xl mx-auto px-4 py-2">Atenção: estes são dados <b>simulados</b> de um voo típico, só para mostrar como o dashboard fica. Não são medições reais.</div>
+  </div>
+</header>
+
+<main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+
+  <!-- ===================== CARTÕES (KPIs) ===================== -->
+  <section id="kpis" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4"></section>
+
+  <!-- ===================== GRÁFICOS ===================== -->
+  <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 lg:col-span-2">
+      <h2 class="font-semibold">Altitude ao longo do voo</h2>
+      <p class="text-xs text-slate-500 mb-3">Gráfico de área · estimada pela pressão</p>
+      <div id="gAltitude" class="grafico"></div>
+    </div>
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+      <h2 class="font-semibold">Qualidade das leituras</h2>
+      <p class="text-xs text-slate-500 mb-3">Gráfico de rosca · leituras válidas e com falha</p>
+      <div id="gQualidade" class="grafico"></div>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 lg:col-span-2">
+      <h2 class="font-semibold">Temperaturas</h2>
+      <p class="text-xs text-slate-500 mb-3">Gráfico de linhas · PT100 (fora da caixa) e BME280 (dentro da caixa)</p>
+      <div id="gTemperatura" class="grafico"></div>
+    </div>
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+      <h2 class="font-semibold">Umidade</h2>
+      <p class="text-xs text-slate-500 mb-3">Medidor · última leitura, com mínimo e máximo</p>
+      <div id="gUmidade" class="grafico"></div>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+      <h2 class="font-semibold">Perfil vertical da temperatura</h2>
+      <p class="text-xs text-slate-500 mb-3">Dispersão · temperatura externa × altitude</p>
+      <div id="gPerfil" class="grafico"></div>
+    </div>
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+      <h2 class="font-semibold">Pressão atmosférica</h2>
+      <p id="subPressao" class="text-xs text-slate-500 mb-3">Linha em escala logarítmica</p>
+      <div id="gPressao" class="grafico"></div>
+    </div>
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+      <h2 class="font-semibold">Luminosidade</h2>
+      <p class="text-xs text-slate-500 mb-3">Barras · média por intervalo de tempo</p>
+      <div id="gLuz" class="grafico"></div>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 lg:col-span-3">
+      <h2 class="font-semibold">Mapa de calor do voo</h2>
+      <p class="text-xs text-slate-500 mb-3">Tempo dividido em 5 intervalos (média de cada um). A escala de cor é própria de cada indicador: mais claro = menor valor medido, mais escuro = maior valor medido</p>
+      <div id="gCalor" class="grafico"></div>
+    </div>
+  </section>
+
+  <!-- ===================== TABELA ===================== -->
+  <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+    <div class="flex items-baseline justify-between mb-3">
+      <h2 class="font-semibold">Últimas leituras</h2>
+      <span id="totalLinhas" class="text-xs text-slate-500"></span>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm font-mono">
+        <thead id="tabCab" class="text-left text-xs text-slate-500 border-b border-slate-200"></thead>
+        <tbody id="tabCorpo" class="divide-y divide-slate-100"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <p class="text-xs text-slate-400 text-center pb-4">PT100 abaixo de −100 °C ou acima de 100 °C é tratado como leitura inválida e não entra nos gráficos.</p>
+</main>
+
+<div id="dica" class="fixed z-50 opacity-0 bg-slate-900 text-white text-xs rounded-lg px-3 py-2 shadow-lg"></div>
+
+<script src="js/vendor/d3.min.js"></script>
+<script src="js/app.js"></script>
+<!-- Aviso: aparece só se o CSS ou o JavaScript não foram encontrados -->
+<script>
+(function () {
+  var faltando = [];
+  if (getComputedStyle(document.body).backgroundColor !== "rgb(241, 245, 249)") faltando.push("css/style.css");
+  if (typeof d3 === "undefined") faltando.push("js/vendor/d3.min.js");
+  if (typeof carregar === "undefined") faltando.push("js/app.js");
+  if (!faltando.length) return;
+  var aviso = document.createElement("div");
+  aviso.style.cssText = "background:#fef2f2;border:2px solid #dc2626;color:#7f1d1d;padding:16px 20px;margin:16px;border-radius:12px;font:15px/1.5 system-ui,sans-serif";
+  aviso.innerHTML = "<b style='font-size:17px'>O dashboard não carregou por completo.</b><br>" +
+    "Arquivos não encontrados: <code>" + faltando.join("</code>, <code>") + "</code><br><br>" +
+    "O <code>index.html</code> precisa estar <b>dentro da pasta do projeto</b>, junto com as pastas <code>css</code> e <code>js</code>.";
+  document.body.insertBefore(aviso, document.body.firstChild);
+})();
+</script>
+</body>
+</html>
